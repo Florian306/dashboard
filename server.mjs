@@ -416,6 +416,31 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true });
   }
 
+  if (pathname === '/api/db-login' && req.method === 'GET') {
+    const user = verifySession(req);
+    if (!user) {
+      res.writeHead(302, { Location: '/login' });
+      return res.end();
+    }
+    const target = url.searchParams.get('target') || '';
+    const allowed = {
+      lernplattform: { username: 'lernplattform', db: 'lernplattform' },
+      app: { username: 'appuser', db: 'app' },
+      root: { username: 'root', db: '' },
+    };
+    const meta = allowed[target];
+    const ssoSecret = process.env.DB_SSO_SECRET || '';
+    if (!meta || !ssoSecret) {
+      return sendJson(res, 400, { error: 'Unbekannte Datenbank oder DB_SSO_SECRET fehlt.' });
+    }
+    const payload = Buffer.from(JSON.stringify({ target, exp: Date.now() + 30000 })).toString('base64url');
+    const sig = crypto.createHmac('sha256', ssoSecret).update(payload).digest('base64url');
+    const dbParam = meta.db ? `&db=${encodeURIComponent(meta.db)}` : '';
+    const location = `https://db.mein-digitalarchiv.de/?server=mysql&username=${encodeURIComponent(meta.username)}${dbParam}&auto_token=${payload}.${sig}`;
+    res.writeHead(302, { Location: location, 'Cache-Control': 'no-store' });
+    return res.end();
+  }
+
   const user = verifySession(req);
   if (pathname === '/login') {
     if (user) {
