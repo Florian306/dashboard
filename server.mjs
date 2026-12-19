@@ -1,4 +1,5 @@
 import http from 'node:http';
+import tls from 'node:tls';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -15,6 +16,11 @@ const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const DOCKER_SOCKET = '/var/run/docker.sock';
+const BACKUP_DIR = '/mysql-backups';
+const PROJECTS_FILE = path.join(__dirname, 'projects.json');
+const NOTES_FILE = '/data/notes.json';
+
+fs.mkdirSync(path.dirname(NOTES_FILE), { recursive: true });
 
 // Simple in-memory rate limit for login attempts
 const loginAttempts = new Map();
@@ -118,6 +124,14 @@ function sendJson(res, status, data, extraHeaders = {}) {
   res.end(body);
 }
 
+function loadProjects() {
+  try {
+    return JSON.parse(fs.readFileSync(PROJECTS_FILE, 'utf8'));
+  } catch {
+    return [];
+  }
+}
+
 function getDockerContainers() {
   return new Promise((resolve) => {
     if (!fs.existsSync(DOCKER_SOCKET)) return resolve([]);
@@ -180,15 +194,112 @@ function getDiskInfo(targetPath = '/hostfs') {
   }
 }
 
+let prevNet = null;
+function getNetworkInfo() {
+  try {
+    const raw = fs.readFileSync('/proc/net/dev', 'utf8');
+    const lines = raw.split('\n').slice(2);
+    let rxTotal = 0;
+    let txTotal = 0;
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('lo:')) continue;
+      const parts = trimmed.split(/[:\s]+/);
+      if (parts.length < 10) continue;
+      rxTotal += Number(parts[1]) || 0;
+      txTotal += Number(parts[9]) || 0;
+    }
+    const now = Date.now();
+    let rxRate = 0;
+    let txRate = 0;
+    if (prevNet && now > prevNet.ts) {
+      const dt = (now - prevNet.ts) / 1000;
+      rxRate = Math.max(0, (rxTotal - prevNet.rx) / dt);
+      txRate = Math.max(0, (txTotal - prevNet.tx) / dt);
+    }
+    prevNet = { rx: rxTotal, tx: txTotal, ts: now };
+    return { rxTotal, txTotal, rxRate, txRate };
+  } catch {
+    return { rxTotal: 0, txTotal: 0, rxRate: 0, txRate: 0 };
+  }
+}
+
+function getBackupInfo() {
+  try {
+    if (!fs.existsSync(BACKUP_DIR)) return { count: 0, latest: null };
+    const files = fs.readdirSync(BACKUP_DIR)
+      .filter(f => f.endsWith('.sql.gz') || f.endsWith('.gz'))
+      .map(f => {
+        const st = fs.statSync(path.join(BACKUP_DIR, f));
+        return { name: f, size: st.size, mtime: st.mtime.toISOString(), mtimeMs: st.mtimeMs };
+      })
+      .sort((a, b) => b.mtimeMs - a.mtimeMs);
+    return {
+      count: files.length,
+      latest: files[0] || null,
+    };
+  } catch {
+    return { count: 0, latest: null };
+  }
+}
+
+let sslCache = { ts: 0, data: [] };
+function checkSslCert(host) {
+  return new Promise((resolve) => {
+    const socket = tls.connect({ host, port: 443, servername: host, timeout: 3000 }, () => {
+      try {
+        const cert = socket.getPeerCertificate();
+        socket.end();
+        if (!cert || !cert.valid_to) return resolve({ host, ok: false, daysLeft: null });
+        const exp = new Date(cert.valid_to).getTime();
+        const daysLeft = Math.floor((exp - Date.now()) / (1000 * 60 * 60 * 24));
+        resolve({ host, ok: daysLeft > 0, daysLeft, validTo: cert.valid_to });
+      } catch {
+        resolve({ host, ok: false, daysLeft: null });
+      }
+    });
+    socket.on('error', () => resolve({ host, ok: false, daysLeft: null }));
+    socket.on('timeout', () => {
+      socket.destroy();
+      resolve({ host, ok: false, daysLeft: null });
+    });
+  });
+}
+
+async function getSslStatus() {
+  if (Date.now() - sslCache.ts < 10 * 60 * 1000 && sslCache.data.length > 0) {
+    return sslCache.data;
+  }
+  const hosts = ['mein-digitalarchiv.de', 'lernen.mein-digitalarchiv.de', 'portainer.mein-digitalarchiv.de'];
+  const results = await Promise.all(hosts.map(checkSslCert));
+  sslCache = { ts: Date.now(), data: results };
+  return results;
+}
+
+function loadNotes() {
+  try {
+    if (!fs.existsSync(NOTES_FILE)) return { text: '' };
+    return JSON.parse(fs.readFileSync(NOTES_FILE, 'utf8'));
+  } catch {
+    return { text: '' };
+  }
+}
+
+function saveNotes(text) {
+  fs.writeFileSync(NOTES_FILE, JSON.stringify({ text: String(text || '').slice(0, 10000), updatedAt: new Date().toISOString() }), 'utf8');
+}
+
 async function getSystemStats() {
   const totalMem = os.totalmem();
   const freeMem = os.freemem();
   const usedMem = Math.max(0, totalMem - freeMem);
   const swap = getSwapInfo();
   const disk = getDiskInfo('/hostfs');
+  const network = getNetworkInfo();
+  const backup = getBackupInfo();
   const cpus = os.cpus().length;
   const load = os.loadavg();
-  const containers = await getDockerContainers();
+  const [containers, ssl] = await Promise.all([getDockerContainers(), getSslStatus()]);
 
   return {
     hostname: os.hostname(),
@@ -204,6 +315,10 @@ async function getSystemStats() {
     memory: { total: totalMem, used: usedMem, free: freeMem },
     swap,
     disk,
+    network,
+    backup,
+    ssl,
+    projects: loadProjects(),
     containers,
     timestamp: new Date().toISOString(),
   };
@@ -238,7 +353,6 @@ const server = http.createServer(async (req, res) => {
   const pathname = url.pathname;
   const isSecure = req.headers['x-forwarded-proto'] === 'https';
 
-  // Common security headers
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -277,6 +391,10 @@ const server = http.createServer(async (req, res) => {
     );
   }
 
+  if (pathname === '/api/health' && req.method === 'GET') {
+    return sendJson(res, 200, { ok: true });
+  }
+
   if (pathname === '/api/stats' && req.method === 'GET') {
     const user = verifySession(req);
     if (!user) return sendJson(res, 401, { error: 'Nicht angemeldet.' });
@@ -284,11 +402,20 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { user, ...stats });
   }
 
-  if (pathname === '/api/health' && req.method === 'GET') {
+  if (pathname === '/api/notes' && req.method === 'GET') {
+    const user = verifySession(req);
+    if (!user) return sendJson(res, 401, { error: 'Nicht angemeldet.' });
+    return sendJson(res, 200, loadNotes());
+  }
+
+  if (pathname === '/api/notes' && req.method === 'POST') {
+    const user = verifySession(req);
+    if (!user) return sendJson(res, 401, { error: 'Nicht angemeldet.' });
+    const body = await readJsonBody(req);
+    saveNotes(body.text || '');
     return sendJson(res, 200, { ok: true });
   }
 
-  // Static / HTML routing
   const user = verifySession(req);
   if (pathname === '/login') {
     if (user) {
@@ -315,5 +442,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Digitalarchiv Dashboard listening on :${PORT}`);
+  console.log(`Digitalarchiv Control Center v2 listening on :${PORT}`);
 });

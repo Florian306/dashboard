@@ -1,0 +1,34 @@
+[
+  {
+    "name": "Lernplattform",
+    "description": "Kurse, Notizen und strukturierte Lernmodule.",
+    "url": "https://lernen.mein-digitalarchiv.de",
+    "host": "lernen.mein-digitalarchiv.de",
+    "container": "lernplattform",
+    "category": "App"
+  },
+  {
+    "name": "PDF-Bibliothek",
+    "description": "Privates Bücher- und Dokumentenarchiv (~363 Bücher).",
+    "url": "https://bibliothek.mein-digitalarchiv.de",
+    "host": "bibliothek.mein-digitalarchiv.de",
+    "container": "bibliothek",
+    "category": "Archiv"
+  },
+  {
+    "name": "Feldforschung",
+    "description": "Daten, Protokolle und Projekt-Dokumentation.",
+    "url": "https://feldforschung.mein-digitalarchiv.de",
+    "host": "feldforschung.mein-digitalarchiv.de",
+    "container": "feldforschung",
+    "category": "Forschung"
+  },
+  {
+    "name": "Portainer",
+    "description": "Docker-Container, Volumes und Server-Verwaltung.",
+    "url": "https://portainer.mein-digitalarchiv.de",
+    "host": "portainer.mein-digitalarchiv.de",
+    "container": "portainer",
+    "category": "System"
+  }
+]

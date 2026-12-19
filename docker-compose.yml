@@ -8,8 +8,14 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /:/hostfs:ro
+      - /opt/mysql/backups:/mysql-backups:ro
+      - ./projects.json:/app/projects.json:ro
+      - dashboard_data:/data
     networks:
       - proxy
+
+volumes:
+  dashboard_data:
 
 networks:
   proxy:
