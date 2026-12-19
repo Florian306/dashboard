@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control Center · Mein Digitalarchiv</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Mein Digitalarchiv</h1>
+        <p id="hostLine">Lade Server-Daten…</p>
+      </div>
+      <div class="topbar-actions">
+        <span class="pill" id="userPill">admin</span>
+        <button class="ghost" id="logoutBtn" type="button">Abmelden</button>
+      </div>
+    </header>
+
+    <h2 class="section-title">Server-Status</h2>
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">CPU-Last</div>
+        <div class="stat-value" id="cpuVal">–</div>
+        <div class="stat-sub" id="cpuSub">–</div>
+        <div class="bar"><span id="cpuBar" style="width:0%"></span></div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Arbeitsspeicher (RAM)</div>
+        <div class="stat-value" id="ramVal">–</div>
+        <div class="stat-sub" id="ramSub">–</div>
+        <div class="bar"><span id="ramBar" style="width:0%"></span></div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Swap</div>
+        <div class="stat-value" id="swapVal">–</div>
+        <div class="stat-sub" id="swapSub">–</div>
+        <div class="bar"><span id="swapBar" style="width:0%"></span></div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Speicher (/)</div>
+        <div class="stat-value" id="diskVal">–</div>
+        <div class="stat-sub" id="diskSub">–</div>
+        <div class="bar"><span id="diskBar" style="width:0%"></span></div>
+      </div>
+    </section>
+
+    <h2 class="section-title">Projekte &amp; Dienste</h2>
+    <section class="projects-grid">
+      <a class="project-card" href="https://lernen.mein-digitalarchiv.de" target="_blank" rel="noopener">
+        <div>
+          <div class="project-head">
+            <h3>Lernplattform</h3>
+            <span class="dot" data-container="lernplattform"></span>
+          </div>
+          <p>Kurse, Notizen und strukturierte Lernmodule.</p>
+        </div>
+        <span class="project-url">lernen.mein-digitalarchiv.de →</span>
+      </a>
+
+      <a class="project-card" href="https://bibliothek.mein-digitalarchiv.de" target="_blank" rel="noopener">
+        <div>
+          <div class="project-head">
+            <h3>PDF-Bibliothek</h3>
+            <span class="dot" data-container="bibliothek"></span>
+          </div>
+          <p>Privates Bücher- und Dokumentenarchiv.</p>
+        </div>
+        <span class="project-url">bibliothek.mein-digitalarchiv.de →</span>
+      </a>
+
+      <a class="project-card" href="https://feldforschung.mein-digitalarchiv.de" target="_blank" rel="noopener">
+        <div>
+          <div class="project-head">
+            <h3>Feldforschung</h3>
+            <span class="dot" data-container="feldforschung"></span>
+          </div>
+          <p>Daten, Protokolle und Projekt-Dokumentation.</p>
+        </div>
+        <span class="project-url">feldforschung.mein-digitalarchiv.de →</span>
+      </a>
+
+      <a class="project-card" href="https://portainer.mein-digitalarchiv.de" target="_blank" rel="noopener">
+        <div>
+          <div class="project-head">
+            <h3>Portainer</h3>
+            <span class="dot" data-container="portainer"></span>
+          </div>
+          <p>Docker-Container, Volumes und Server-Verwaltung.</p>
+        </div>
+        <span class="project-url">portainer.mein-digitalarchiv.de →</span>
+      </a>
+    </section>
+
+    <h2 class="section-title">Docker-Container</h2>
+    <section class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Image</th>
+            <th>Status</th>
+            <th>Laufzeit</th>
+          </tr>
+        </thead>
+        <tbody id="containersBody">
+          <tr><td colspan="4" style="color:var(--muted)">Lade Container…</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      mein-digitalarchiv.de · Aktualisiert sich alle 5 Sekunden automatisch
+    </footer>
+  </div>
+
+  <script>
+    function fmtBytes(b) {
+      if (!b) return '0 B';
+      const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+      const i = Math.min(u.length - 1, Math.floor(Math.log(b) / Math.log(1024)));
+      return (b / Math.pow(1024, i)).toFixed(i >= 3 ? 1 : 0) + ' ' + u[i];
+    }
+
+    function fmtUptime(s) {
+      const d = Math.floor(s / 86400);
+      const h = Math.floor((s % 86400) / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      if (d > 0) return `${d}d ${h}h ${m}m`;
+      if (h > 0) return `${h}h ${m}m`;
+      return `${m}m`;
+    }
+
+    async function loadStats() {
+      try {
+        const res = await fetch('/api/stats');
+        if (res.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+        const d = await res.json();
+
+        document.getElementById('userPill').textContent = d.user || 'admin';
+        document.getElementById('hostLine').textContent =
+          `Kernel ${d.kernel} · Uptime ${fmtUptime(d.uptimeSeconds)}`;
+
+        // CPU
+        document.getElementById('cpuVal').textContent = `${d.cpu.percent} %`;
+        document.getElementById('cpuSub').textContent =
+          `${d.cpu.cores} Kerne · Load ${d.cpu.load1} / ${d.cpu.load5} / ${d.cpu.load15}`;
+        document.getElementById('cpuBar').style.width = `${d.cpu.percent}%`;
+
+        // RAM
+        const ramPct = d.memory.total ? Math.round((d.memory.used / d.memory.total) * 100) : 0;
+        document.getElementById('ramVal').textContent = `${ramPct} %`;
+        document.getElementById('ramSub').textContent =
+          `${fmtBytes(d.memory.used)} / ${fmtBytes(d.memory.total)}`;
+        document.getElementById('ramBar').style.width = `${ramPct}%`;
+
+        // Swap
+        const swapPct = d.swap.total ? Math.round((d.swap.used / d.swap.total) * 100) : 0;
+        document.getElementById('swapVal').textContent = `${swapPct} %`;
+        document.getElementById('swapSub').textContent =
+          `${fmtBytes(d.swap.used)} / ${fmtBytes(d.swap.total)}`;
+        document.getElementById('swapBar').style.width = `${swapPct}%`;
+
+        // Disk
+        const diskPct = d.disk.total ? Math.round((d.disk.used / d.disk.total) * 100) : 0;
+        document.getElementById('diskVal').textContent = `${diskPct} %`;
+        document.getElementById('diskSub').textContent =
+          `${fmtBytes(d.disk.used)} / ${fmtBytes(d.disk.total)} (${fmtBytes(d.disk.free)} frei)`;
+        document.getElementById('diskBar').style.width = `${diskPct}%`;
+
+        // Status dots
+        const stateByName = {};
+        for (const c of d.containers || []) stateByName[c.name] = c.state;
+        document.querySelectorAll('.dot[data-container]').forEach(el => {
+          const name = el.getAttribute('data-container');
+          el.classList.remove('up', 'down');
+          if (stateByName[name] === 'running') el.classList.add('up');
+          else if (stateByName[name]) el.classList.add('down');
+        });
+
+        // Container table
+        const tbody = document.getElementById('containersBody');
+        if (!d.containers || d.containers.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted)">Keine Container gefunden.</td></tr>';
+        } else {
+          tbody.innerHTML = d.containers.map(c => `
+            <tr>
+              <td><strong>${c.name}</strong></td>
+              <td style="color:var(--muted)">${c.image}</td>
+              <td><span class="badge ${c.state === 'running' ? 'running' : 'other'}">${c.state}</span></td>
+              <td style="color:var(--muted)">${c.status}</td>
+            </tr>
+          `).join('');
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await fetch('/api/logout', { method: 'POST' });
+      window.location.href = '/login';
+    });
+
+    loadStats();
+    setInterval(loadStats, 5000);
+  </script>
+</body>
+</html>

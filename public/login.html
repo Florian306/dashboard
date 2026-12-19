@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anmeldung · Mein Digitalarchiv</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="login-wrap">
+    <form class="login-card" id="loginForm">
+      <h1>Mein Digitalarchiv</h1>
+      <p class="sub">Bitte melde dich an, um das Control Center zu öffnen.</p>
+
+      <label for="username">Benutzername</label>
+      <input id="username" name="username" type="text" autocomplete="username" required value="admin" />
+
+      <label for="password">Passwort</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required autofocus />
+
+      <div class="error-msg" id="errorMsg"></div>
+      <button class="primary" type="submit">Anmelden</button>
+    </form>
+  </div>
+
+  <script>
+    const form = document.getElementById('loginForm');
+    const errorMsg = document.getElementById('errorMsg');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorMsg.textContent = '';
+      const username = form.username.value.trim();
+      const password = form.password.value;
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          errorMsg.textContent = data.error || 'Anmeldung fehlgeschlagen.';
+          return;
+        }
+        window.location.href = '/';
+      } catch {
+        errorMsg.textContent = 'Verbindungsfehler.';
+      }
+    });
+  </script>
+</body>
+</html>
