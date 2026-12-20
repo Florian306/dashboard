@@ -569,15 +569,15 @@ const server = http.createServer(async (req, res) => {
     const ext = path.extname(full).toLowerCase();
     const contentType = MIME[ext] || 'application/octet-stream';
     const fileName = path.basename(full).replace(/"/g, '');
-    res.writeHead(200, {
+    const headers = {
       'Content-Type': contentType,
       'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${fileName}"`,
       'Cache-Control': 'no-store',
-    });
-    // Allow same-origin iframe preview for PDFs
+    };
     if (inline && ext === '.pdf') {
-      res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+      headers['X-Frame-Options'] = 'SAMEORIGIN';
     }
+    res.writeHead(200, headers);
     fs.createReadStream(full).pipe(res);
     return;
   }
