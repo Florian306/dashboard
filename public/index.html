@@ -204,6 +204,20 @@
     </div>
   </div>
 
+  <!-- Custom Dialog Modal -->
+  <div class="modal-backdrop" id="dialogModal">
+    <form class="dialog-box" id="dialogForm">
+      <h3 id="dialogTitle">Dialog</h3>
+      <p class="dialog-desc" id="dialogDesc"></p>
+      <input id="dialogInput" type="text" autocomplete="off" />
+      <div class="dialog-err" id="dialogErr"></div>
+      <div class="dialog-actions">
+        <button class="btn-cancel" id="dialogCancel" type="button">Abbrechen</button>
+        <button class="btn-ok" id="dialogOk" type="submit">Speichern</button>
+      </div>
+    </form>
+  </div>
+
   <script>
     const history = { cpu: [], ram: [], net: [] };
     const MAX_POINTS = 28;
@@ -454,26 +468,46 @@
       });
       tbody.querySelectorAll('[data-rename]').forEach(btn => {
         btn.addEventListener('click', async () => {
-          const newName = prompt('Neuer Name:', btn.dataset.name);
-          if (!newName || newName.trim() === btn.dataset.name) return;
-          const res = await fetch('/api/files/rename', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ path: btn.dataset.rename, newName: newName.trim() }),
+          const res = await openDialog({
+            title: 'Umbenennen',
+            desc: `Neuen Namen für „${btn.dataset.name}“ eingeben.`,
+            value: btn.dataset.name,
+            placeholder: 'Neuer Name…',
+            okText: 'Umbenennen',
+            onSubmit: async (val) => {
+              const name = val.trim();
+              if (!name || name === btn.dataset.name) return true;
+              const r = await fetch('/api/files/rename', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ path: btn.dataset.rename, newName: name }),
+              });
+              if (!r.ok) return (await r.json().catch(() => ({}))).error || 'Umbenennen fehlgeschlagen';
+              return true;
+            },
           });
-          if (!res.ok) alert((await res.json()).error || 'Umbenennen fehlgeschlagen');
-          loadFiles(fmPath);
+          if (res) loadFiles(fmPath);
         });
       });
       tbody.querySelectorAll('[data-del]').forEach(btn => {
         btn.addEventListener('click', async () => {
-          if (!confirm(`"${btn.dataset.name}" wirklich löschen?`)) return;
-          await fetch('/api/files/delete', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ path: btn.dataset.del }),
+          const res = await openDialog({
+            title: 'Wirklich löschen?',
+            desc: `„${btn.dataset.name}“ wird dauerhaft gelöscht.`,
+            input: false,
+            danger: true,
+            okText: 'Löschen',
+            onSubmit: async () => {
+              const r = await fetch('/api/files/delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ path: btn.dataset.del }),
+              });
+              if (!r.ok) return (await r.json().catch(() => ({}))).error || 'Löschen fehlgeschlagen';
+              return true;
+            },
           });
-          loadFiles(fmPath);
+          if (res) loadFiles(fmPath);
         });
       });
     }
@@ -520,15 +554,66 @@
 
     document.getElementById('fmSearch').addEventListener('input', renderFiles);
     document.getElementById('fmNewFolderBtn').addEventListener('click', async () => {
-      const name = prompt('Ordnername:');
-      if (!name || !name.trim()) return;
-      const res = await fetch('/api/files/mkdir', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ path: fmPath, name: name.trim() }),
+      const ok = await openDialog({
+        title: 'Neuer Ordner',
+        desc: fmPath ? `Wird in „/${fmPath}“ angelegt.` : 'Wird im Startordner angelegt.',
+        placeholder: 'z. B. Studium, PDFs, Hausarbeiten…',
+        okText: 'Erstellen',
+        onSubmit: async (val) => {
+          const name = val.trim();
+          if (!name) return 'Bitte einen Ordnernamen eingeben.';
+          const r = await fetch('/api/files/mkdir', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: fmPath, name }),
+          });
+          if (!r.ok) return (await r.json().catch(() => ({}))).error || 'Fehler beim Erstellen';
+          return true;
+        },
       });
-      if (!res.ok) alert((await res.json()).error || 'Fehler beim Erstellen');
-      loadFiles(fmPath);
+      if (ok) loadFiles(fmPath);
+    });
+
+    // Custom Dialog Helper
+    const dialogModal = document.getElementById('dialogModal');
+    const dialogForm = document.getElementById('dialogForm');
+    const dialogTitle = document.getElementById('dialogTitle');
+    const dialogDesc = document.getElementById('dialogDesc');
+    const dialogInput = document.getElementById('dialogInput');
+    const dialogErr = document.getElementById('dialogErr');
+    const dialogOk = document.getElementById('dialogOk');
+    const dialogCancel = document.getElementById('dialogCancel');
+    let dialogResolve = null;
+    let dialogHandler = null;
+
+    function openDialog({ title, desc = '', value = '', placeholder = '', okText = 'OK', input = true, danger = false, onSubmit }) {
+      dialogTitle.textContent = title;
+      dialogDesc.textContent = desc;
+      dialogErr.textContent = '';
+      dialogInput.style.display = input ? 'block' : 'none';
+      dialogInput.value = value;
+      dialogInput.placeholder = placeholder;
+      dialogOk.textContent = okText;
+      dialogOk.className = danger ? 'btn-danger' : 'btn-ok';
+      dialogHandler = onSubmit;
+      dialogModal.classList.add('open');
+      setTimeout(() => { if (input) dialogInput.focus(); else dialogOk.focus(); }, 20);
+      return new Promise((resolve) => { dialogResolve = resolve; });
+    }
+    function closeDialog(result = false) {
+      dialogModal.classList.remove('open');
+      if (dialogResolve) { dialogResolve(result); dialogResolve = null; }
+      dialogHandler = null;
+    }
+    dialogCancel.addEventListener('click', () => closeDialog(false));
+    dialogModal.addEventListener('click', (e) => { if (e.target === dialogModal) closeDialog(false); });
+    dialogForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      dialogErr.textContent = '';
+      if (!dialogHandler) return closeDialog(true);
+      const res = await dialogHandler(dialogInput.value);
+      if (res === true) closeDialog(true);
+      else if (typeof res === 'string') dialogErr.textContent = res;
     });
 
     const fmInput = document.getElementById('fmFileInput');
@@ -612,7 +697,7 @@
     cmdInput.addEventListener('input', (e) => renderCmd(e.target.value));
     window.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmd(); }
-      else if (e.key === 'Escape') { closeCmd(); previewModal.classList.remove('open'); }
+      else if (e.key === 'Escape') { closeCmd(); closeDialog(false); previewModal.classList.remove('open'); }
     });
 
     document.getElementById('logoutBtn').addEventListener('click', async () => {
