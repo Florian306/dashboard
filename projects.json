@@ -1,7 +1,7 @@
 [
   {
     "name": "Lernplattform",
-    "description": "Kurse, Notizen und strukturierte Lernmodule.",
+    "description": "Kurse, Notizen und strukturierte Lernmodule (MySQL).",
     "url": "https://lernen.mein-digitalarchiv.de",
     "host": "lernen.mein-digitalarchiv.de",
     "container": "lernplattform",
@@ -9,10 +9,10 @@
   },
   {
     "name": "PDF-Bibliothek",
-    "description": "Privates Bücher- und Dokumentenarchiv (~363 Bücher).",
-    "url": "https://bibliothek.mein-digitalarchiv.de",
-    "host": "bibliothek.mein-digitalarchiv.de",
-    "container": "bibliothek",
+    "description": "Deine private Dateiablage mit Ordnern & PDF-Vorschau.",
+    "url": "#files",
+    "host": "mein-digitalarchiv.de/#files",
+    "container": "dashboard",
     "category": "Archiv"
   },
   {
