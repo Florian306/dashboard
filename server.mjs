@@ -425,7 +425,6 @@ const server = http.createServer(async (req, res) => {
     const target = url.searchParams.get('target') || '';
     const allowed = {
       lernplattform: { username: 'lernplattform', db: 'lernplattform' },
-      app: { username: 'appuser', db: 'app' },
       root: { username: 'root', db: '' },
     };
     const meta = allowed[target];
