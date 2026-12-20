@@ -256,7 +256,7 @@
           : (tab === 'files' && subPath
               ? `/files/${subPath.split('/').map(encodeURIComponent).join('/')}`
               : `/${tab}`);
-        if (window.location.pathname !== nextUrl) history.pushState(null, '', nextUrl);
+        if (window.location.pathname !== nextUrl) window.history.pushState(null, '', nextUrl);
       }
       if (tab === 'files') loadFiles(subPath !== null ? subPath : fmPath);
       try { localStorage.setItem('da_active_tab', tab); } catch {}
@@ -560,7 +560,7 @@
         const nextUrl = fmPath
           ? `/files/${fmPath.split('/').map(encodeURIComponent).join('/')}`
           : '/files';
-        if (window.location.pathname !== nextUrl) history.replaceState(null, '', nextUrl);
+        if (window.location.pathname !== nextUrl) window.history.replaceState(null, '', nextUrl);
       }
       renderBreadcrumbs();
       renderFiles();
