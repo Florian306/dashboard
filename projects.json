@@ -9,10 +9,10 @@
   },
   {
     "name": "PDF-Bibliothek",
-    "description": "Deine private Dateiablage mit Ordnern & PDF-Vorschau.",
-    "url": "/files",
-    "host": "mein-digitalarchiv.de/files",
-    "container": "dashboard",
+    "description": "Deine Campus-Bibliothek mit Kategorien, Suche & PDF-Reader.",
+    "url": "https://bibliothek.mein-digitalarchiv.de",
+    "host": "bibliothek.mein-digitalarchiv.de",
+    "container": "bibliothek",
     "category": "Archiv"
   },
   {
