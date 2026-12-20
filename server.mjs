@@ -621,7 +621,13 @@ const server = http.createServer(async (req, res) => {
     return serveFile(res, 'login.html');
   }
 
-  if (pathname === '/') {
+  if (
+    pathname === '/' ||
+    pathname === '/overview' ||
+    pathname === '/files' ||
+    pathname.startsWith('/files/') ||
+    pathname === '/system'
+  ) {
     if (!user) {
       res.writeHead(302, { Location: '/login' });
       return res.end();

@@ -10,8 +10,8 @@
   {
     "name": "PDF-Bibliothek",
     "description": "Deine private Dateiablage mit Ordnern & PDF-Vorschau.",
-    "url": "#files",
-    "host": "mein-digitalarchiv.de/#files",
+    "url": "/files",
+    "host": "mein-digitalarchiv.de/files",
     "container": "dashboard",
     "category": "Archiv"
   },

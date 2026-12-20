@@ -246,13 +246,17 @@
       return `${m}m`;
     }
 
-    // Tabs + URL hash sync
-    function switchTab(tab, skipHash = false, subPath = null) {
+    // Tabs + clean URL path sync (/overview, /files, /files/..., /system)
+    function switchTab(tab, skipUrl = false, subPath = null) {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${tab}`));
-      if (!skipHash) {
-        const nextHash = (tab === 'files' && subPath) ? `#files/${encodeURIComponent(subPath)}` : `#${tab}`;
-        if (window.location.hash !== nextHash) history.replaceState(null, '', nextHash);
+      if (!skipUrl) {
+        const nextUrl = tab === 'overview'
+          ? '/'
+          : (tab === 'files' && subPath
+              ? `/files/${subPath.split('/').map(encodeURIComponent).join('/')}`
+              : `/${tab}`);
+        if (window.location.pathname !== nextUrl) history.pushState(null, '', nextUrl);
       }
       if (tab === 'files') loadFiles(subPath !== null ? subPath : fmPath);
       try { localStorage.setItem('da_active_tab', tab); } catch {}
@@ -318,7 +322,7 @@
       grid.innerHTML = (projects || []).map(p => {
         const st = stateByName[p.container];
         const dotCls = st === 'running' ? 'dot up' : (st ? 'dot down' : 'dot');
-        const isInternal = String(p.url || '').startsWith('#');
+        const isInternal = String(p.url || '').startsWith('/');
         const targetAttrs = isInternal ? `data-internal-tab="${p.url.slice(1)}"` : `target="_blank" rel="noopener"`;
         return `
           <a class="project-card" href="${p.url}" ${targetAttrs}>
@@ -484,7 +488,7 @@
         btn.addEventListener('click', async () => {
           const isDir = btn.dataset.dir === 'true';
           const link = isDir
-            ? `${window.location.origin}/#files/${encodeURIComponent(btn.dataset.copy)}`
+            ? `${window.location.origin}/files/${btn.dataset.copy.split('/').map(encodeURIComponent).join('/')}`
             : `${window.location.origin}/api/files/download?path=${encodeURIComponent(btn.dataset.copy)}&inline=1`;
           try {
             await navigator.clipboard.writeText(link);
@@ -552,6 +556,12 @@
       const d = await res.json();
       fmPath = d.path || '';
       fmEntries = d.entries || [];
+      if (document.getElementById('tab-files').classList.contains('active')) {
+        const nextUrl = fmPath
+          ? `/files/${fmPath.split('/').map(encodeURIComponent).join('/')}`
+          : '/files';
+        if (window.location.pathname !== nextUrl) history.replaceState(null, '', nextUrl);
+      }
       renderBreadcrumbs();
       renderFiles();
       if (d.disk && d.disk.total) {
@@ -735,26 +745,22 @@
       window.location.href = '/login';
     });
 
-    // Init (hash takes priority over saved tab)
-    function applyHash() {
-      const h = window.location.hash || '';
-      if (h.startsWith('#files/')) {
-        const sub = decodeURIComponent(h.slice('#files/'.length));
+    // Init (clean pathname takes priority over saved tab)
+    function applyRoute() {
+      const p = window.location.pathname || '/';
+      if (p.startsWith('/files/')) {
+        const sub = p.slice('/files/'.length).split('/').map(decodeURIComponent).join('/');
         switchTab('files', true, sub);
         return true;
       }
-      if (h === '#files' || h === '#overview' || h === '#system') {
-        switchTab(h.slice(1), true);
-        return true;
-      }
+      if (p === '/files') { switchTab('files', true, ''); return true; }
+      if (p === '/system') { switchTab('system', true); return true; }
+      if (p === '/overview') { switchTab('overview', true); return true; }
       return false;
     }
-    window.addEventListener('hashchange', applyHash);
-    if (!applyHash()) {
-      try {
-        const saved = localStorage.getItem('da_active_tab');
-        if (saved && ['overview', 'files', 'system'].includes(saved)) switchTab(saved, true);
-      } catch {}
+    window.addEventListener('popstate', applyRoute);
+    if (!applyRoute()) {
+      switchTab('overview', true);
     }
     updateClock();
     setInterval(updateClock, 1000);
