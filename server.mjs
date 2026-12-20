@@ -568,10 +568,12 @@ const server = http.createServer(async (req, res) => {
     }
     const ext = path.extname(full).toLowerCase();
     const contentType = MIME[ext] || 'application/octet-stream';
-    const fileName = path.basename(full).replace(/"/g, '');
+    const rawFileName = path.basename(full);
+    const asciiName = rawFileName.replace(/[^\x20-\x7e]/g, '_').replace(/"/g, '');
+    const encodedName = encodeURIComponent(rawFileName);
     const headers = {
       'Content-Type': contentType,
-      'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${fileName}"`,
+      'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${asciiName}"; filename*=UTF-8''${encodedName}`,
       'Cache-Control': 'no-store',
     };
     if (inline && ext === '.pdf') {
