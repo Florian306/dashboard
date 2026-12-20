@@ -21,125 +21,186 @@
       </div>
     </header>
 
-    <h2 class="section-title">Live-Systemstatus</h2>
-    <section class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-top">
-          <div class="stat-label">CPU-Last</div>
-          <div class="stat-value" id="cpuVal">–</div>
-        </div>
-        <div class="stat-sub" id="cpuSub">–</div>
-        <svg class="sparkline" id="cpuSpark" viewBox="0 0 120 36" preserveAspectRatio="none"></svg>
-      </div>
+    <nav class="tab-bar" role="tablist">
+      <button class="tab-btn active" data-tab="overview" role="tab">Übersicht</button>
+      <button class="tab-btn" data-tab="files" role="tab">Dateiablage</button>
+      <button class="tab-btn" data-tab="system" role="tab">System &amp; Notizen</button>
+    </nav>
 
-      <div class="stat-card">
-        <div class="stat-top">
-          <div class="stat-label">RAM</div>
-          <div class="stat-value" id="ramVal">–</div>
-        </div>
-        <div class="stat-sub" id="ramSub">–</div>
-        <svg class="sparkline" id="ramSpark" viewBox="0 0 120 36" preserveAspectRatio="none"></svg>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-top">
-          <div class="stat-label">Netzwerk</div>
-          <div class="stat-value" id="netVal">–</div>
-        </div>
-        <div class="stat-sub" id="netSub">–</div>
-        <svg class="sparkline" id="netSpark" viewBox="0 0 120 36" preserveAspectRatio="none"></svg>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-top">
-          <div class="stat-label">Speicher (/)</div>
-          <div class="stat-value" id="diskVal">–</div>
-        </div>
-        <div class="stat-sub" id="diskSub">–</div>
-        <div class="bar"><span id="diskBar" style="width:0%"></span></div>
-        <div class="stat-sub" id="swapLine" style="margin-top:0.5rem">Swap: –</div>
-      </div>
-    </section>
-
-    <h2 class="section-title">Projekte &amp; Dienste</h2>
-    <section class="projects-grid" id="projectsGrid"></section>
-
-    <h2 class="section-title">Datenbanken (MySQL · Adminer)</h2>
-    <section class="projects-grid">
-      <a class="project-card" href="/api/db-login?target=lernplattform" target="_blank" rel="noopener">
-        <div>
-          <span class="cat-tag">1-Klick Login</span>
-          <div class="project-head">
-            <h3>lernplattform</h3>
-            <span class="dot up"></span>
+    <!-- TAB 1: ÜBERSICHT -->
+    <div class="tab-panel active" id="tab-overview">
+      <h2 class="section-title" style="margin-top:0">Live-Systemstatus</h2>
+      <section class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-top">
+            <div class="stat-label">CPU-Last</div>
+            <div class="stat-value" id="cpuVal">–</div>
           </div>
-          <p>Fächer, Lektionen, Blöcke &amp; Analytics der Lernplattform.</p>
+          <div class="stat-sub" id="cpuSub">–</div>
+          <svg class="sparkline" id="cpuSpark" viewBox="0 0 120 36" preserveAspectRatio="none"></svg>
         </div>
-        <span class="project-url">Automatisch anmelden →</span>
-      </a>
 
-      <a class="project-card" href="/api/db-login?target=root" target="_blank" rel="noopener">
-        <div>
-          <span class="cat-tag">Admin · 1-Klick</span>
-          <div class="project-head">
-            <h3>MySQL Root</h3>
-            <span class="dot up"></span>
+        <div class="stat-card">
+          <div class="stat-top">
+            <div class="stat-label">RAM</div>
+            <div class="stat-value" id="ramVal">–</div>
           </div>
-          <p>Vollzugriff auf alle Datenbanken &amp; Benutzer im Container.</p>
+          <div class="stat-sub" id="ramSub">–</div>
+          <svg class="sparkline" id="ramSpark" viewBox="0 0 120 36" preserveAspectRatio="none"></svg>
         </div>
-        <span class="project-url">Automatisch anmelden →</span>
-      </a>
-    </section>
 
-    <h2 class="section-title">Sicherheit, Backups &amp; Notizen</h2>
-    <section class="two-col">
-      <div class="panel-card">
-        <div class="kv-list" id="sslList">
-          <div class="kv-row"><span class="kv-key">SSL-Zertifikate</span><span class="kv-val">Prüfe…</span></div>
+        <div class="stat-card">
+          <div class="stat-top">
+            <div class="stat-label">Netzwerk</div>
+            <div class="stat-value" id="netVal">–</div>
+          </div>
+          <div class="stat-sub" id="netSub">–</div>
+          <svg class="sparkline" id="netSpark" viewBox="0 0 120 36" preserveAspectRatio="none"></svg>
         </div>
-        <hr style="border:none;border-top:1px solid var(--border);margin:0.9rem 0" />
-        <div class="kv-list" id="backupList">
-          <div class="kv-row"><span class="kv-key">MySQL-Backup</span><span class="kv-val">Prüfe…</span></div>
+
+        <div class="stat-card">
+          <div class="stat-top">
+            <div class="stat-label">Speicher (/)</div>
+            <div class="stat-value" id="diskVal">–</div>
+          </div>
+          <div class="stat-sub" id="diskSub">–</div>
+          <div class="bar"><span id="diskBar" style="width:0%"></span></div>
+          <div class="stat-sub" id="swapLine" style="margin-top:0.5rem">Swap: –</div>
+        </div>
+      </section>
+
+      <h2 class="section-title">Projekte &amp; Dienste</h2>
+      <section class="projects-grid" id="projectsGrid"></section>
+
+      <h2 class="section-title">Datenbanken (MySQL · Adminer)</h2>
+      <section class="projects-grid">
+        <a class="project-card" href="/api/db-login?target=lernplattform" target="_blank" rel="noopener">
+          <div>
+            <span class="cat-tag">1-Klick Login</span>
+            <div class="project-head">
+              <h3>lernplattform</h3>
+              <span class="dot up"></span>
+            </div>
+            <p>Fächer, Lektionen, Blöcke &amp; Analytics der Lernplattform.</p>
+          </div>
+          <span class="project-url">Automatisch anmelden →</span>
+        </a>
+
+        <a class="project-card" href="/api/db-login?target=root" target="_blank" rel="noopener">
+          <div>
+            <span class="cat-tag">Admin · 1-Klick</span>
+            <div class="project-head">
+              <h3>MySQL Root</h3>
+              <span class="dot up"></span>
+            </div>
+            <p>Vollzugriff auf alle Datenbanken &amp; Benutzer im Container.</p>
+          </div>
+          <span class="project-url">Automatisch anmelden →</span>
+        </a>
+      </section>
+    </div>
+
+    <!-- TAB 2: DATEIABLAGE -->
+    <div class="tab-panel" id="tab-files">
+      <div class="fm-toolbar">
+        <div class="breadcrumbs" id="fmBreadcrumbs"></div>
+        <div class="fm-actions">
+          <input class="fm-search" id="fmSearch" type="text" placeholder="Im Ordner filtern…" />
+          <button class="ghost" id="fmNewFolderBtn" type="button">+ Neuer Ordner</button>
+          <button class="ghost" id="fmUploadBtn" type="button">↑ Hochladen</button>
+          <input type="file" id="fmFileInput" multiple hidden />
         </div>
       </div>
 
-      <div class="panel-card">
-        <label for="notesInput" style="margin-bottom:0.5rem">Persönliche Server-Notizen &amp; Todos</label>
-        <textarea id="notesInput" placeholder="z. B. Nächstes Projekt: PDF-Bibliothek hochladen…"></textarea>
-        <div class="notes-foot">
-          <span id="notesStatus">Wird auf dem Server gespeichert</span>
-          <button class="ghost" id="saveNotesBtn" type="button">Speichern</button>
-        </div>
+      <div class="dropzone" id="fmDropzone">
+        <strong>PDFs oder Dateien hierher ziehen</strong> oder klicken zum Auswählen (max. 100 MB pro Datei)
+        <div class="fm-status" id="fmStatus"></div>
       </div>
-    </section>
 
-    <h2 class="section-title">Docker-Container</h2>
-    <section class="table-card">
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Image</th>
-            <th>Status</th>
-            <th>Laufzeit</th>
-          </tr>
-        </thead>
-        <tbody id="containersBody">
-          <tr><td colspan="4" style="color:var(--muted)">Lade Container…</td></tr>
-        </tbody>
-      </table>
-    </section>
+      <section class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Größe</th>
+              <th>Geändert</th>
+              <th style="text-align:right">Aktionen</th>
+            </tr>
+          </thead>
+          <tbody id="fmBody">
+            <tr><td colspan="4" style="color:var(--muted)">Lade Dateien…</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <p class="stat-sub" id="fmDiskLine" style="margin-top:0.75rem"></p>
+    </div>
+
+    <!-- TAB 3: SYSTEM & NOTIZEN -->
+    <div class="tab-panel" id="tab-system">
+      <h2 class="section-title" style="margin-top:0">Sicherheit, Backups &amp; Notizen</h2>
+      <section class="two-col">
+        <div class="panel-card">
+          <div class="kv-list" id="sslList">
+            <div class="kv-row"><span class="kv-key">SSL-Zertifikate</span><span class="kv-val">Prüfe…</span></div>
+          </div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:0.9rem 0" />
+          <div class="kv-list" id="backupList">
+            <div class="kv-row"><span class="kv-key">MySQL-Backup</span><span class="kv-val">Prüfe…</span></div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <label for="notesInput" style="margin-bottom:0.5rem">Persönliche Server-Notizen &amp; Todos</label>
+          <textarea id="notesInput" placeholder="z. B. Nächstes Projekt: PDF-Bibliothek hochladen…"></textarea>
+          <div class="notes-foot">
+            <span id="notesStatus">Wird auf dem Server gespeichert</span>
+            <button class="ghost" id="saveNotesBtn" type="button">Speichern</button>
+          </div>
+        </div>
+      </section>
+
+      <h2 class="section-title">Docker-Container</h2>
+      <section class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Image</th>
+              <th>Status</th>
+              <th>Laufzeit</th>
+            </tr>
+          </thead>
+          <tbody id="containersBody">
+            <tr><td colspan="4" style="color:var(--muted)">Lade Container…</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
 
     <footer>
-      mein-digitalarchiv.de · Control Center v2 · Live-Update alle 5 Sekunden
+      mein-digitalarchiv.de · Control Center v3 · Live-Update alle 5 Sekunden
     </footer>
   </div>
 
   <!-- Command Palette -->
   <div class="modal-backdrop" id="cmdModal">
     <div class="cmd-box">
-      <input id="cmdInput" type="text" placeholder="Projekt oder Container suchen…" autocomplete="off" />
+      <input id="cmdInput" type="text" placeholder="Projekt, Tab oder Container suchen…" autocomplete="off" />
       <div class="cmd-results" id="cmdResults"></div>
+    </div>
+  </div>
+
+  <!-- Preview Modal -->
+  <div class="modal-backdrop" id="previewModal">
+    <div class="preview-box">
+      <div class="preview-head">
+        <strong id="previewTitle">Vorschau</strong>
+        <div style="display:flex;gap:0.5rem">
+          <a class="ghost" id="previewDownload" href="#" style="text-decoration:none">Download</a>
+          <button class="ghost" id="previewClose" type="button">Schließen</button>
+        </div>
+      </div>
+      <div class="preview-body" id="previewBody"></div>
     </div>
   </div>
 
@@ -147,6 +208,8 @@
     const history = { cpu: [], ram: [], net: [] };
     const MAX_POINTS = 28;
     let latestData = { projects: [], containers: [] };
+    let fmPath = '';
+    let fmEntries = [];
 
     function fmtBytes(b) {
       if (!b) return '0 B';
@@ -169,6 +232,17 @@
       return `${m}m`;
     }
 
+    // Tabs
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${tab}`));
+      if (tab === 'files') loadFiles(fmPath);
+      try { localStorage.setItem('da_active_tab', tab); } catch {}
+    }
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
     function pushHist(key, val) {
       history[key].push(val);
       if (history[key].length > MAX_POINTS) history[key].shift();
@@ -186,9 +260,8 @@
         return `${x.toFixed(1)},${y.toFixed(1)}`;
       }).join(' ');
       const firstX = ((MAX_POINTS - values.length) * step).toFixed(1);
-      const areaPts = `${firstX},${h} ${pts} ${w},${h}`;
       svg.innerHTML = `
-        <polygon points="${areaPts}" fill="${color}" fill-opacity="0.16" />
+        <polygon points="${firstX},${h} ${pts} ${w},${h}" fill="${color}" fill-opacity="0.16" />
         <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
       `;
     }
@@ -245,10 +318,7 @@
     async function loadStats() {
       try {
         const res = await fetch('/api/stats');
-        if (res.status === 401) {
-          window.location.href = '/login';
-          return;
-        }
+        if (res.status === 401) { window.location.href = '/login'; return; }
         const d = await res.json();
         latestData = d;
 
@@ -256,64 +326,44 @@
         document.getElementById('hostLine').textContent =
           `${d.hostname} · Kernel ${d.kernel} · Uptime ${fmtUptime(d.uptimeSeconds)}`;
 
-        // CPU
         document.getElementById('cpuVal').textContent = `${d.cpu.percent}%`;
-        document.getElementById('cpuSub').textContent =
-          `${d.cpu.cores} Kerne · Load ${d.cpu.load1} / ${d.cpu.load5}`;
+        document.getElementById('cpuSub').textContent = `${d.cpu.cores} Kerne · Load ${d.cpu.load1} / ${d.cpu.load5}`;
         pushHist('cpu', d.cpu.percent);
         drawSpark('cpuSpark', history.cpu, '#60a5fa', 100);
 
-        // RAM
         const ramPct = d.memory.total ? Math.round((d.memory.used / d.memory.total) * 100) : 0;
         document.getElementById('ramVal').textContent = `${ramPct}%`;
-        document.getElementById('ramSub').textContent =
-          `${fmtBytes(d.memory.used)} / ${fmtBytes(d.memory.total)}`;
+        document.getElementById('ramSub').textContent = `${fmtBytes(d.memory.used)} / ${fmtBytes(d.memory.total)}`;
         pushHist('ram', ramPct);
         drawSpark('ramSpark', history.ram, '#a78bfa', 100);
 
-        // Network
         const netTotalRate = (d.network.rxRate || 0) + (d.network.txRate || 0);
         document.getElementById('netVal').textContent = fmtRate(netTotalRate);
-        document.getElementById('netSub').textContent =
-          `↓ ${fmtBytes(d.network.rxTotal)} · ↑ ${fmtBytes(d.network.txTotal)}`;
+        document.getElementById('netSub').textContent = `↓ ${fmtBytes(d.network.rxTotal)} · ↑ ${fmtBytes(d.network.txTotal)}`;
         pushHist('net', Math.round(netTotalRate / 1024));
         drawSpark('netSpark', history.net, '#22c55e', 10);
 
-        // Disk & Swap
         const diskPct = d.disk.total ? Math.round((d.disk.used / d.disk.total) * 100) : 0;
         document.getElementById('diskVal').textContent = `${diskPct}%`;
-        document.getElementById('diskSub').textContent =
-          `${fmtBytes(d.disk.used)} / ${fmtBytes(d.disk.total)} (${fmtBytes(d.disk.free)} frei)`;
+        document.getElementById('diskSub').textContent = `${fmtBytes(d.disk.used)} / ${fmtBytes(d.disk.total)} (${fmtBytes(d.disk.free)} frei)`;
         document.getElementById('diskBar').style.width = `${diskPct}%`;
-        document.getElementById('swapLine').textContent =
-          `Swap: ${fmtBytes(d.swap.used)} / ${fmtBytes(d.swap.total)}`;
+        document.getElementById('swapLine').textContent = `Swap: ${fmtBytes(d.swap.used)} / ${fmtBytes(d.swap.total)}`;
 
-        // Projects
         renderProjects(d.projects, d.containers);
 
-        // SSL
         document.getElementById('sslList').innerHTML = (d.ssl || []).map(s => {
           const cls = !s.ok ? 'bad' : (s.daysLeft < 14 ? 'warn' : 'ok');
           const txt = !s.ok ? 'Fehler' : `${s.daysLeft} Tage gültig`;
           return `<div class="kv-row"><span class="kv-key">SSL · ${s.host}</span><span class="kv-val ${cls}">${txt}</span></div>`;
         }).join('');
 
-        // Backup
         const bk = d.backup || { count: 0, latest: null };
-        if (bk.latest) {
-          const dt = new Date(bk.latest.mtime).toLocaleString('de-DE');
-          document.getElementById('backupList').innerHTML = `
-            <div class="kv-row"><span class="kv-key">MySQL-Backups gesamt</span><span class="kv-val ok">${bk.count} Dateien</span></div>
-            <div class="kv-row"><span class="kv-key">Letztes Backup</span><span class="kv-val">${dt} (${fmtBytes(bk.latest.size)})</span></div>
-          `;
-        } else {
-          document.getElementById('backupList').innerHTML =
-            `<div class="kv-row"><span class="kv-key">MySQL-Backup</span><span class="kv-val warn">Kein Backup gefunden</span></div>`;
-        }
+        document.getElementById('backupList').innerHTML = bk.latest
+          ? `<div class="kv-row"><span class="kv-key">MySQL-Backups gesamt</span><span class="kv-val ok">${bk.count} Dateien</span></div>
+             <div class="kv-row"><span class="kv-key">Letztes Backup</span><span class="kv-val">${new Date(bk.latest.mtime).toLocaleString('de-DE')} (${fmtBytes(bk.latest.size)})</span></div>`
+          : `<div class="kv-row"><span class="kv-key">MySQL-Backup</span><span class="kv-val warn">Kein Backup gefunden</span></div>`;
 
-        // Containers
-        const tbody = document.getElementById('containersBody');
-        tbody.innerHTML = (d.containers || []).map(c => `
+        document.getElementById('containersBody').innerHTML = (d.containers || []).map(c => `
           <tr>
             <td><strong>${c.name}</strong></td>
             <td style="color:var(--muted)">${c.image}</td>
@@ -321,16 +371,207 @@
             <td style="color:var(--muted)">${c.status}</td>
           </tr>
         `).join('');
-      } catch (e) {
-        console.error(e);
+      } catch (e) { console.error(e); }
+    }
+
+    // ===== File Manager =====
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function fileIcon(name, isDir) {
+      if (isDir) return '📁';
+      const ext = name.split('.').pop().toLowerCase();
+      if (ext === 'pdf') return '📕';
+      if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(ext)) return '🖼️';
+      if (['zip', 'tar', 'gz', '7z'].includes(ext)) return '🗜️';
+      return '📄';
+    }
+
+    function isPreviewable(name) {
+      const ext = name.split('.').pop().toLowerCase();
+      return ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(ext);
+    }
+
+    function renderBreadcrumbs() {
+      const parts = fmPath ? fmPath.split('/').filter(Boolean) : [];
+      let html = `<button class="crumb ${parts.length === 0 ? 'current' : ''}" data-path="">Start</button>`;
+      let acc = '';
+      parts.forEach((p, idx) => {
+        acc = acc ? `${acc}/${p}` : p;
+        const isLast = idx === parts.length - 1;
+        html += `<span class="crumb-sep">/</span><button class="crumb ${isLast ? 'current' : ''}" data-path="${esc(acc)}">${esc(p)}</button>`;
+      });
+      const el = document.getElementById('fmBreadcrumbs');
+      el.innerHTML = html;
+      el.querySelectorAll('.crumb').forEach(btn => {
+        btn.addEventListener('click', () => loadFiles(btn.dataset.path));
+      });
+    }
+
+    function renderFiles() {
+      const q = document.getElementById('fmSearch').value.toLowerCase().trim();
+      const filtered = fmEntries.filter(e => !q || e.name.toLowerCase().includes(q));
+      const tbody = document.getElementById('fmBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--muted)">${q ? 'Keine Treffer.' : 'Dieser Ordner ist noch leer.'}</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.map(e => {
+        const dt = new Date(e.mtime).toLocaleString('de-DE');
+        const dlUrl = `/api/files/download?path=${encodeURIComponent(e.path)}`;
+        return `
+          <tr>
+            <td>
+              <button class="fm-name-btn" data-open="${esc(e.path)}" data-dir="${e.isDir}" data-name="${esc(e.name)}">
+                <span>${fileIcon(e.name, e.isDir)}</span>
+                <span>${esc(e.name)}</span>
+              </button>
+            </td>
+            <td style="color:var(--muted)">${e.isDir ? 'Ordner' : fmtBytes(e.size)}</td>
+            <td style="color:var(--muted)">${dt}</td>
+            <td style="text-align:right">
+              <div class="fm-row-actions">
+                ${!e.isDir && isPreviewable(e.name) ? `<button class="icon-btn" data-preview="${esc(e.path)}" data-name="${esc(e.name)}">Vorschau</button>` : ''}
+                ${!e.isDir ? `<a class="icon-btn" href="${dlUrl}">Download</a>` : ''}
+                <button class="icon-btn" data-rename="${esc(e.path)}" data-name="${esc(e.name)}">Umbenennen</button>
+                <button class="icon-btn danger" data-del="${esc(e.path)}" data-name="${esc(e.name)}">Löschen</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('[data-open]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (btn.dataset.dir === 'true') loadFiles(btn.dataset.open);
+          else if (isPreviewable(btn.dataset.name)) openPreview(btn.dataset.open, btn.dataset.name);
+          else window.location.href = `/api/files/download?path=${encodeURIComponent(btn.dataset.open)}`;
+        });
+      });
+      tbody.querySelectorAll('[data-preview]').forEach(btn => {
+        btn.addEventListener('click', () => openPreview(btn.dataset.preview, btn.dataset.name));
+      });
+      tbody.querySelectorAll('[data-rename]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const newName = prompt('Neuer Name:', btn.dataset.name);
+          if (!newName || newName.trim() === btn.dataset.name) return;
+          const res = await fetch('/api/files/rename', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: btn.dataset.rename, newName: newName.trim() }),
+          });
+          if (!res.ok) alert((await res.json()).error || 'Umbenennen fehlgeschlagen');
+          loadFiles(fmPath);
+        });
+      });
+      tbody.querySelectorAll('[data-del]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!confirm(`"${btn.dataset.name}" wirklich löschen?`)) return;
+          await fetch('/api/files/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: btn.dataset.del }),
+          });
+          loadFiles(fmPath);
+        });
+      });
+    }
+
+    async function loadFiles(rel = '') {
+      const res = await fetch(`/api/files?path=${encodeURIComponent(rel)}`);
+      if (res.status === 401) { window.location.href = '/login'; return; }
+      if (!res.ok) {
+        document.getElementById('fmStatus').textContent = 'Ordner konnte nicht geladen werden.';
+        return;
+      }
+      const d = await res.json();
+      fmPath = d.path || '';
+      fmEntries = d.entries || [];
+      renderBreadcrumbs();
+      renderFiles();
+      if (d.disk && d.disk.total) {
+        document.getElementById('fmDiskLine').textContent =
+          `Speicherort: /opt/dashboard/files · ${fmtBytes(d.disk.free)} von ${fmtBytes(d.disk.total)} frei`;
       }
     }
+
+    async function uploadFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (files.length === 0) return;
+      const status = document.getElementById('fmStatus');
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        status.textContent = `Lade hoch (${i + 1}/${files.length}): ${f.name}…`;
+        const res = await fetch(
+          `/api/files/upload?path=${encodeURIComponent(fmPath)}&name=${encodeURIComponent(f.name)}`,
+          { method: 'POST', body: f }
+        );
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          status.textContent = `Fehler bei ${f.name}: ${err.error || res.status}`;
+          return;
+        }
+      }
+      status.textContent = `${files.length} Datei(en) hochgeladen ✅`;
+      setTimeout(() => { status.textContent = ''; }, 3000);
+      loadFiles(fmPath);
+    }
+
+    document.getElementById('fmSearch').addEventListener('input', renderFiles);
+    document.getElementById('fmNewFolderBtn').addEventListener('click', async () => {
+      const name = prompt('Ordnername:');
+      if (!name || !name.trim()) return;
+      const res = await fetch('/api/files/mkdir', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: fmPath, name: name.trim() }),
+      });
+      if (!res.ok) alert((await res.json()).error || 'Fehler beim Erstellen');
+      loadFiles(fmPath);
+    });
+
+    const fmInput = document.getElementById('fmFileInput');
+    const fmDrop = document.getElementById('fmDropzone');
+    document.getElementById('fmUploadBtn').addEventListener('click', () => fmInput.click());
+    fmDrop.addEventListener('click', () => fmInput.click());
+    fmInput.addEventListener('change', (e) => { uploadFiles(e.target.files); fmInput.value = ''; });
+    fmDrop.addEventListener('dragover', (e) => { e.preventDefault(); fmDrop.classList.add('dragover'); });
+    fmDrop.addEventListener('dragleave', () => fmDrop.classList.remove('dragover'));
+    fmDrop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      fmDrop.classList.remove('dragover');
+      uploadFiles(e.dataTransfer.files);
+    });
+
+    // Preview Modal
+    const previewModal = document.getElementById('previewModal');
+    function openPreview(relPath, name) {
+      const inlineUrl = `/api/files/download?path=${encodeURIComponent(relPath)}&inline=1`;
+      const dlUrl = `/api/files/download?path=${encodeURIComponent(relPath)}`;
+      document.getElementById('previewTitle').textContent = name;
+      document.getElementById('previewDownload').href = dlUrl;
+      const ext = name.split('.').pop().toLowerCase();
+      document.getElementById('previewBody').innerHTML = ext === 'pdf'
+        ? `<iframe src="${inlineUrl}"></iframe>`
+        : `<img src="${inlineUrl}" alt="${esc(name)}" />`;
+      previewModal.classList.add('open');
+    }
+    document.getElementById('previewClose').addEventListener('click', () => {
+      previewModal.classList.remove('open');
+      document.getElementById('previewBody').innerHTML = '';
+    });
+    previewModal.addEventListener('click', (e) => {
+      if (e.target === previewModal) {
+        previewModal.classList.remove('open');
+        document.getElementById('previewBody').innerHTML = '';
+      }
+    });
 
     // Command Palette (Ctrl+K)
     const cmdModal = document.getElementById('cmdModal');
     const cmdInput = document.getElementById('cmdInput');
     const cmdResults = document.getElementById('cmdResults');
-
     function openCmd() {
       cmdModal.classList.add('open');
       cmdInput.value = '';
@@ -338,33 +579,40 @@
       cmdInput.focus();
     }
     function closeCmd() { cmdModal.classList.remove('open'); }
-
     function renderCmd(q) {
       const term = q.toLowerCase().trim();
       const items = [];
+      const tabs = [
+        { id: 'overview', label: 'Tab: Übersicht' },
+        { id: 'files', label: 'Tab: Dateiablage' },
+        { id: 'system', label: 'Tab: System & Notizen' },
+      ];
+      for (const t of tabs) {
+        if (!term || t.label.toLowerCase().includes(term)) {
+          items.push(`<div class="cmd-item" data-gotab="${t.id}"><span>${t.label}</span><small>Wechseln</small></div>`);
+        }
+      }
       for (const p of latestData.projects || []) {
         if (!term || p.name.toLowerCase().includes(term) || p.host.toLowerCase().includes(term)) {
           items.push(`<a class="cmd-item" href="${p.url}" target="_blank" rel="noopener"><span>${p.name}</span><small>${p.host}</small></a>`);
         }
       }
       for (const c of latestData.containers || []) {
-        if (!term || c.name.toLowerCase().includes(term) || c.image.toLowerCase().includes(term)) {
-          items.push(`<div class="cmd-item"><span>Container: ${c.name}</span><small>${c.state}</small></div>`);
+        if (!term || c.name.toLowerCase().includes(term)) {
+          items.push(`<div class="cmd-item" data-gotab="system"><span>Container: ${c.name}</span><small>${c.state}</small></div>`);
         }
       }
       cmdResults.innerHTML = items.join('') || '<div class="cmd-item"><small>Keine Treffer</small></div>';
+      cmdResults.querySelectorAll('[data-gotab]').forEach(el => {
+        el.addEventListener('click', () => { switchTab(el.dataset.gotab); closeCmd(); });
+      });
     }
-
     document.getElementById('searchBtn').addEventListener('click', openCmd);
     cmdModal.addEventListener('click', (e) => { if (e.target === cmdModal) closeCmd(); });
     cmdInput.addEventListener('input', (e) => renderCmd(e.target.value));
     window.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        openCmd();
-      } else if (e.key === 'Escape') {
-        closeCmd();
-      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmd(); }
+      else if (e.key === 'Escape') { closeCmd(); previewModal.classList.remove('open'); }
     });
 
     document.getElementById('logoutBtn').addEventListener('click', async () => {
@@ -372,6 +620,11 @@
       window.location.href = '/login';
     });
 
+    // Init
+    try {
+      const saved = localStorage.getItem('da_active_tab');
+      if (saved && ['overview', 'files', 'system'].includes(saved)) switchTab(saved);
+    } catch {}
     updateClock();
     setInterval(updateClock, 1000);
     loadNotes();

@@ -10,6 +10,7 @@ services:
       - /:/hostfs:ro
       - /opt/mysql/backups:/mysql-backups:ro
       - ./projects.json:/app/projects.json:ro
+      - ./files:/files
       - dashboard_data:/data
     networks:
       - proxy

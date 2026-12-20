@@ -19,8 +19,26 @@ const DOCKER_SOCKET = '/var/run/docker.sock';
 const BACKUP_DIR = '/mysql-backups';
 const PROJECTS_FILE = path.join(__dirname, 'projects.json');
 const NOTES_FILE = '/data/notes.json';
+const FILES_ROOT = path.resolve('/files');
+const MAX_UPLOAD_BYTES = 100 * 1024 * 1024; // 100 MB
 
 fs.mkdirSync(path.dirname(NOTES_FILE), { recursive: true });
+fs.mkdirSync(FILES_ROOT, { recursive: true });
+
+function resolveSafePath(relPath = '') {
+  const cleaned = String(relPath || '').replace(/\\/g, '/').replace(/^\/+/, '');
+  const full = path.resolve(FILES_ROOT, cleaned);
+  if (full !== FILES_ROOT && !full.startsWith(FILES_ROOT + path.sep)) {
+    return null;
+  }
+  return full;
+}
+
+function sanitizeName(name = '') {
+  const base = path.basename(String(name || '')).trim();
+  if (!base || base === '.' || base === '..') return '';
+  return base.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_');
+}
 
 // Simple in-memory rate limit for login attempts
 const loginAttempts = new Map();
@@ -330,6 +348,14 @@ const MIME = {
   '.js': 'application/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.pdf': 'application/pdf',
+  '.txt': 'text/plain; charset=utf-8',
+  '.md': 'text/plain; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
   '.ico': 'image/x-icon',
 };
 
@@ -438,6 +464,150 @@ const server = http.createServer(async (req, res) => {
     const location = `https://db.mein-digitalarchiv.de/?server=mysql&username=${encodeURIComponent(meta.username)}${dbParam}&auto_token=${payload}.${sig}`;
     res.writeHead(302, { Location: location, 'Cache-Control': 'no-store' });
     return res.end();
+  }
+
+  // ===== File Manager API (all behind dashboard session) =====
+  if (pathname === '/api/files' && req.method === 'GET') {
+    const user = verifySession(req);
+    if (!user) return sendJson(res, 401, { error: 'Nicht angemeldet.' });
+    const rel = url.searchParams.get('path') || '';
+    const full = resolveSafePath(rel);
+    if (!full || !fs.existsSync(full) || !fs.statSync(full).isDirectory()) {
+      return sendJson(res, 404, { error: 'Ordner nicht gefunden.' });
+    }
+    const entries = fs.readdirSync(full, { withFileTypes: true }).map((ent) => {
+      const entPath = path.join(full, ent.name);
+      const st = fs.statSync(entPath);
+      const relItem = path.posix.join(rel.replace(/^\/+/, ''), ent.name);
+      return {
+        name: ent.name,
+        path: relItem,
+        isDir: ent.isDirectory(),
+        size: ent.isDirectory() ? 0 : st.size,
+        mtime: st.mtime.toISOString(),
+      };
+    }).sort((a, b) => {
+      if (a.isDir !== b.isDir) return a.isDir ? -1 : 1;
+      return a.name.localeCompare(b.name, 'de');
+    });
+    const disk = getDiskInfo('/hostfs');
+    return sendJson(res, 200, { path: rel.replace(/^\/+|\/+$/g, ''), entries, disk });
+  }
+
+  if (pathname === '/api/files/mkdir' && req.method === 'POST') {
+    const user = verifySession(req);
+    if (!user) return sendJson(res, 401, { error: 'Nicht angemeldet.' });
+    const body = await readJsonBody(req);
+    const parent = resolveSafePath(body.path || '');
+    const name = sanitizeName(body.name || '');
+    if (!parent || !name) return sendJson(res, 400, { error: 'Ungültiger Ordnername.' });
+    const target = path.join(parent, name);
+    if (!target.startsWith(FILES_ROOT + path.sep)) return sendJson(res, 400, { error: 'Ungültiger Pfad.' });
+    if (fs.existsSync(target)) return sendJson(res, 409, { error: 'Ordner existiert bereits.' });
+    fs.mkdirSync(target, { recursive: true });
+    return sendJson(res, 200, { ok: true, name });
+  }
+
+  if (pathname === '/api/files/upload' && req.method === 'POST') {
+    const user = verifySession(req);
+    if (!user) return sendJson(res, 401, { error: 'Nicht angemeldet.' });
+    const rel = url.searchParams.get('path') || '';
+    const rawName = url.searchParams.get('name') || '';
+    const parent = resolveSafePath(rel);
+    const name = sanitizeName(rawName);
+    if (!parent || !name || !fs.existsSync(parent)) {
+      return sendJson(res, 400, { error: 'Ungültiger Zielpfad oder Dateiname.' });
+    }
+    const target = path.join(parent, name);
+    if (!target.startsWith(FILES_ROOT + path.sep)) return sendJson(res, 400, { error: 'Ungültiger Pfad.' });
+
+    const out = fs.createWriteStream(target);
+    let received = 0;
+    let aborted = false;
+    await new Promise((resolve) => {
+      req.on('data', (chunk) => {
+        if (aborted) return;
+        received += chunk.length;
+        if (received > MAX_UPLOAD_BYTES) {
+          aborted = true;
+          out.destroy();
+          try { fs.unlinkSync(target); } catch {}
+          sendJson(res, 413, { error: 'Datei zu groß (max. 100 MB).' });
+          req.destroy();
+          return resolve();
+        }
+        out.write(chunk);
+      });
+      req.on('end', () => {
+        if (aborted) return resolve();
+        out.end(() => {
+          sendJson(res, 200, { ok: true, name, size: received });
+          resolve();
+        });
+      });
+      req.on('error', () => {
+        if (aborted) return resolve();
+        aborted = true;
+        out.destroy();
+        try { fs.unlinkSync(target); } catch {}
+        sendJson(res, 500, { error: 'Upload fehlgeschlagen.' });
+        resolve();
+      });
+    });
+    return;
+  }
+
+  if (pathname === '/api/files/download' && req.method === 'GET') {
+    const user = verifySession(req);
+    if (!user) return sendJson(res, 401, { error: 'Nicht angemeldet.' });
+    const rel = url.searchParams.get('path') || '';
+    const inline = url.searchParams.get('inline') === '1';
+    const full = resolveSafePath(rel);
+    if (!full || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
+      return sendJson(res, 404, { error: 'Datei nicht gefunden.' });
+    }
+    const ext = path.extname(full).toLowerCase();
+    const contentType = MIME[ext] || 'application/octet-stream';
+    const fileName = path.basename(full).replace(/"/g, '');
+    res.writeHead(200, {
+      'Content-Type': contentType,
+      'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${fileName}"`,
+      'Cache-Control': 'no-store',
+    });
+    // Allow same-origin iframe preview for PDFs
+    if (inline && ext === '.pdf') {
+      res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    }
+    fs.createReadStream(full).pipe(res);
+    return;
+  }
+
+  if (pathname === '/api/files/rename' && req.method === 'POST') {
+    const user = verifySession(req);
+    if (!user) return sendJson(res, 401, { error: 'Nicht angemeldet.' });
+    const body = await readJsonBody(req);
+    const full = resolveSafePath(body.path || '');
+    const newName = sanitizeName(body.newName || '');
+    if (!full || full === FILES_ROOT || !newName || !fs.existsSync(full)) {
+      return sendJson(res, 400, { error: 'Ungültige Angabe.' });
+    }
+    const dest = path.join(path.dirname(full), newName);
+    if (!dest.startsWith(FILES_ROOT + path.sep)) return sendJson(res, 400, { error: 'Ungültiger Pfad.' });
+    if (fs.existsSync(dest)) return sendJson(res, 409, { error: 'Zielname existiert bereits.' });
+    fs.renameSync(full, dest);
+    return sendJson(res, 200, { ok: true, newName });
+  }
+
+  if (pathname === '/api/files/delete' && req.method === 'POST') {
+    const user = verifySession(req);
+    if (!user) return sendJson(res, 401, { error: 'Nicht angemeldet.' });
+    const body = await readJsonBody(req);
+    const full = resolveSafePath(body.path || '');
+    if (!full || full === FILES_ROOT || !fs.existsSync(full)) {
+      return sendJson(res, 400, { error: 'Ungültiger Pfad.' });
+    }
+    fs.rmSync(full, { recursive: true, force: true });
+    return sendJson(res, 200, { ok: true });
   }
 
   const user = verifySession(req);
